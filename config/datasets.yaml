@@ -1,0 +1,20 @@
+# Settings shared by the whole team
+seed: 42
+
+bm25:
+  k1: 1.2
+  b: 0.75
+
+
+passages:
+  target_words: 80
+  min_paragraph_words: 8
+  max_words: 150
+
+datasets:
+  en:
+    hf_name: wikimedia/wikipedia     # the dataset on Hugging Face
+    hf_config: 20231101.en           # the English snapshot of November 2023
+    n_articles: 5000                 # start small, raise it later
+    passages_dir: data/passages_en   # where the passages are saved
+    index_dir: indexes/index_en      # where the index is saved
