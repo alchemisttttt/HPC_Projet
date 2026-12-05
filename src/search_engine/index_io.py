@@ -9,11 +9,13 @@ from search_engine.index_build import Index
 ARRAYS = ("doc_ids", "tfs", "offsets", "doc_len", "idf")
 
 
-def save_index(index, directory):
+def save_index(index, directory, skip=()):
+    """Save an index. Arrays named in `skip` are assumed to be already on disk."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     for name in ARRAYS:
-        np.save(directory / f"{name}.npy", getattr(index, name))
+        if name not in skip:
+            np.save(directory / f"{name}.npy", getattr(index, name))
     with open(directory / "lexicon.json", "w", encoding="utf-8") as f:
         json.dump(index.lexicon, f, ensure_ascii=False)
     meta = {

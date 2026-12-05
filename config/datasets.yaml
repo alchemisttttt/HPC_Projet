@@ -6,6 +6,13 @@ bm25:
   b: 0.75
 
 
+index:
+  block_size: 250000   # passages per block (lower it if RAM is short)
+  n_workers: 5         # parallel processes for phase 1 (null = CPUs - 1)
+
+cache:                 # posting-list cache (scripts/search_cache_cli.py)
+  capacity_mb: 128     # cache size per case, in MB of decoded postings
+
 passages:
   target_words: 80
   min_paragraph_words: 8
@@ -15,6 +22,7 @@ datasets:
   en:
     hf_name: wikimedia/wikipedia     # the dataset on Hugging Face
     hf_config: 20231101.en           # the English snapshot of November 2023
-    n_articles: 5000                 # start small, raise it later
+    n_articles: 3000000              # number of articles to load
     passages_dir: data/passages_en   # where the passages are saved
-    index_dir: indexes/index_en      # where the index is saved
+    index_dir: indexes/index_en      # where the index is saved (uncompressed, kept)
+    compressed_index_dir: indexes/index_en_compressed   # delta + VarInt copy

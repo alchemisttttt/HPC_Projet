@@ -10,7 +10,7 @@ cfg = load_config()
 ds_cfg = cfg["datasets"]["en"]
 k1, b = cfg["bm25"]["k1"], cfg["bm25"]["b"]
 
-index = load_index(ROOT / ds_cfg["index_dir"])
+index = load_index(ROOT / ds_cfg["index_dir"], mmap=True)   # read from disk on demand
 passages = load_from_disk(str(ROOT / ds_cfg["passages_dir"]))
 print(f"Index loaded: {index.n_docs} passages. Type a query, or press Enter to quit.")
 
