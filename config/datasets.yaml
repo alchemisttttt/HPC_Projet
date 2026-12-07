@@ -5,16 +5,21 @@ bm25:
   k1: 1.2
   b: 0.75
 
-
 passages:
   target_words: 80
   min_paragraph_words: 8
   max_words: 150
 
+queries:
+  n_queries: 20000          # article titles used as queries (make_queries.py and benchmarks)
+  queries_dir: data/queries
+
 datasets:
   en:
-    hf_name: wikimedia/wikipedia     # the dataset on Hugging Face
-    hf_config: 20231101.en           # the English snapshot of November 2023
-    n_articles: 5000                 # start small, raise it later
-    passages_dir: data/passages_en   # where the passages are saved
-    index_dir: indexes/index_en      # where the index is saved
+    hf_name: wikimedia/wikipedia
+    hf_revision: b04c8d1ceb2f5cd4588862100d08de323dccfbaa   # exact snapshot of the files
+    hf_files:                                               # read in this order
+      - 20231101.en/train-00000-of-00041.parquet
+    target_passages: 1000000     # the build stops after exactly this many passages
+    passages_dir: data/passages_en
+    index_dir: indexes/index_en

@@ -42,3 +42,26 @@ def split_article(text, target_words=80, min_paragraph_words=8, max_words=150):
         passages.append(" ".join(buffer))
 
     return passages
+
+
+def iter_passages(articles, target, target_words=80, min_paragraph_words=8,
+                  max_words=150, stats=None):
+    """Yield {'article_id', 'title', 'text'} for the passages of the articles, in order,
+    and stop after exactly `target` passages.
+
+    `articles` yields dicts with the keys id, title and text.
+    `stats` (optional dict) receives the number of articles read and passages produced.
+    """
+    if stats is None:
+        stats = {}
+    stats["articles"] = 0
+    stats["passages"] = 0
+    for article in articles:
+        if stats["passages"] >= target:
+            return
+        stats["articles"] += 1
+        for text in split_article(article["text"], target_words, min_paragraph_words, max_words):
+            if stats["passages"] >= target:
+                return
+            stats["passages"] += 1
+            yield {"article_id": article["id"], "title": article["title"], "text": text}

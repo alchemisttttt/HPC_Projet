@@ -225,3 +225,9 @@ data/
 indexes/
 *.npy
 *.arrow
+native/*.dll
+native/*.so
+native/*.dylib
+native/*.obj
+native/*.lib
+native/*.exp

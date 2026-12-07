@@ -1,43 +1,70 @@
-from datasets import Dataset, load_dataset
+"""Build the passages from Wikipedia parquet files and save them to data/passages_en/.
+
+The files are downloaded once (Hugging Face keeps them in its cache), then read from
+disk, so a network problem cannot interrupt the build halfway.
+"""
+import time
+
+import pyarrow.parquet as pq
+from datasets import Dataset, concatenate_datasets
+from huggingface_hub import hf_hub_download
+from tqdm import tqdm
 
 from search_engine.config import ROOT, load_config
-from search_engine.passages import split_article
+from search_engine.passages import iter_passages
+
+CHUNK = 20000          # passages per in-memory chunk (keeps Python objects small)
+
+
+def read_articles(paths):
+    """Yield articles {id, title, text} from the parquet files, in file order."""
+    for path in paths:
+        parquet = pq.ParquetFile(path)
+        for batch in parquet.iter_batches(batch_size=1000, columns=["id", "title", "text"]):
+            yield from batch.to_pylist()
+
+
+def build_passages(articles, target, p_cfg, stats, chunk=CHUNK):
+    chunks, rows = [], []
+    passages = iter_passages(articles, target, p_cfg["target_words"],
+                             p_cfg["min_paragraph_words"], p_cfg["max_words"], stats)
+    for row in tqdm(passages, total=target, desc="Passages", unit="passage"):
+        rows.append(row)
+        if len(rows) == chunk:
+            chunks.append(Dataset.from_list(rows))
+            rows = []
+    if rows:
+        chunks.append(Dataset.from_list(rows))
+    return concatenate_datasets(chunks) if chunks else None
 
 
 def main(lang="en"):
     cfg = load_config()
     ds_cfg = cfg["datasets"][lang]
-    p_cfg = cfg["passages"]
     out_dir = ROOT / ds_cfg["passages_dir"]
+    if out_dir.exists():
+        raise SystemExit(f"{out_dir} already exists. Rename or delete it first: the doc IDs "
+                         f"change when the passages change, so old and new must never be mixed.")
 
-    ds = load_dataset(ds_cfg["hf_name"], ds_cfg["hf_config"],
-                      split="train", streaming=True)
+    paths = [hf_hub_download(repo_id=ds_cfg["hf_name"], filename=name,
+                             repo_type="dataset", revision=ds_cfg["hf_revision"])
+             for name in ds_cfg["hf_files"]]
 
-    rows = []
-    n_articles = 0
-    for article in ds.take(ds_cfg["n_articles"]):
-        n_articles += 1
-        passages = split_article(
-            article["text"],
-            target_words=p_cfg["target_words"],
-            min_paragraph_words=p_cfg["min_paragraph_words"],
-            max_words=p_cfg["max_words"],
-        )
-        for text in passages:
-            rows.append({
-                "article_id": article["id"],
-                "title": article["title"],
-                "text": text,
-            })
-        if n_articles % 1000 == 0:
-            print(f"{n_articles} articles -> {len(rows)} passages")
-
-    print(f"Done: {n_articles} articles -> {len(rows)} passages "
-          f"({len(rows) / n_articles:.1f} per article)")
+    stats = {}
+    start = time.perf_counter()
+    dataset = build_passages(read_articles(paths), ds_cfg["target_passages"],
+                             cfg["passages"], stats)
+    if dataset is None:
+        raise SystemExit("No passages were produced. Check hf_files in config/datasets.yaml.")
+    if stats["passages"] < ds_cfg["target_passages"]:
+        print(f"WARNING: the files only gave {stats['passages']} passages (target "
+              f"{ds_cfg['target_passages']}). Add the next file to hf_files in the config.")
 
     out_dir.parent.mkdir(parents=True, exist_ok=True)
-    Dataset.from_list(rows).save_to_disk(str(out_dir))
-    print(f"Saved to {out_dir}")
+    dataset.save_to_disk(str(out_dir))
+    print(f"Done in {time.perf_counter() - start:.0f} s: {stats['articles']} articles -> "
+          f"{stats['passages']} passages ({stats['passages'] / stats['articles']:.1f} per article)")
+    print(f"Saved to {out_dir}. Write N = {len(dataset)} in docs/design.md.")
 
 
 if __name__ == "__main__":
