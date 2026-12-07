@@ -29,16 +29,30 @@ def save_index(index, directory, skip=()):
         json.dump(meta, f, indent=2)
 
 
-def load_index(directory, mmap=False):
+POSTING_ARRAYS = ("doc_ids", "tfs")        # the big ones, read per term at query time
+
+
+def load_index(directory, mmap=False, direct=False, lexicon=None):
+    """mmap=True  : posting arrays read through the OS file cache (memory map).
+    direct=True: posting arrays read from disk with direct I/O (no OS cache);
+                 the small arrays (offsets, doc_len, idf) are loaded in RAM.
+    lexicon    : an already loaded lexicon to share (saves RAM)."""
     directory = Path(directory)
     with open(directory / "meta.json", encoding="utf-8") as f:
         meta = json.load(f)
     if meta["analyzer_id"] != ANALYZER_ID:
         raise ValueError(f"Index built with analyzer {meta['analyzer_id']!r}, "
                          f"but the code uses {ANALYZER_ID!r}. Rebuild the index.")
-    with open(directory / "lexicon.json", encoding="utf-8") as f:
-        lexicon = json.load(f)
-    mode = "r" if mmap else None
-    arrays = {name: np.load(directory / f"{name}.npy", mmap_mode=mode) for name in ARRAYS}
+    if lexicon is None:
+        with open(directory / "lexicon.json", encoding="utf-8") as f:
+            lexicon = json.load(f)
+    mode = "r" if mmap and not direct else None
+    arrays = {}
+    for name in ARRAYS:
+        if direct and name in POSTING_ARRAYS:
+            from search_engine.direct_io import DirectArray
+            arrays[name] = DirectArray(directory / f"{name}.npy")
+        else:
+            arrays[name] = np.load(directory / f"{name}.npy", mmap_mode=mode)
     return Index(lexicon=lexicon, avg_len=meta["avg_len"],
                  analyzer_id=meta["analyzer_id"], **arrays)

@@ -1,12 +1,11 @@
 """Search the compressed index and compare the 4 cache cases.
 
 You type a query, you choose a case (C0, C1, C2, C3), you get the results
-and the time. Every search is recorded; when you quit, a summary per case
-is printed and saved to results/cache_session.csv.
+and the time. Every search is kept in memory; when you quit, a summary per
+case is printed (nothing is written to disk).
 
     C0  no cache   C1  classic LRU   C2  Segmented LRU   C3  W-TinyLFU
 """
-import csv
 import time
 
 from datasets import load_from_disk
@@ -89,11 +88,3 @@ if log:
               f"{sum(r['decode_ms'] for r in rows) / n:>14.1f} ms"
               f"{(hits / total * 100 if total else 0):>7.1f}%")
     print("=" * 72)
-
-    out = ROOT / "results" / "cache_session.csv"
-    out.parent.mkdir(exist_ok=True)
-    with open(out, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(log[0]))
-        w.writeheader()
-        w.writerows(log)
-    print(f"Détail de chaque recherche enregistré dans {out}")

@@ -8,7 +8,7 @@ from search_engine.cached_index import CachedIndex
 from search_engine.compression import compress_index, load_compressed_index
 from search_engine.engine import search
 from search_engine.index_build import build_index
-from search_engine.index_io import save_index
+from search_engine.index_io import load_index, save_index
 
 
 def keys(cache):
@@ -84,13 +84,15 @@ def test_wtinylfu_keeps_frequent_items_against_one_hit_wonders():
     assert c.used <= 100
 
 
+@pytest.mark.parametrize("kind", ["original", "compressed"])
 @pytest.mark.parametrize("policy", ["C0", "C1", "C2", "C3"])
-def test_cached_search_identical(tmp_path, policy):
+def test_cached_search_identical(tmp_path, policy, kind):
     index = build_index(make_docs(n=300))
     save_index(index, tmp_path / "orig")
     compress_index(tmp_path / "orig", tmp_path / "comp", progress=False)
-    comp = load_compressed_index(tmp_path / "comp")
-    cidx = CachedIndex(comp, make_cache(policy, 20_000))
+    base = (load_index(tmp_path / "orig", mmap=True) if kind == "original"
+            else load_compressed_index(tmp_path / "comp"))
+    cidx = CachedIndex(base, make_cache(policy, 20_000))
     queries = ["drone battery", "city river", "drone battery", "music album team"] * 5
     for q in queries:
         assert search(q, cidx, k=10) == search(q, index, k=10)

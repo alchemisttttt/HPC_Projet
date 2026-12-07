@@ -172,7 +172,11 @@ def compress_index(src_dir, dst_dir, chunk_postings=CHUNK_POSTINGS, progress=Tru
     return meta
 
 
-def load_compressed_index(directory, mmap=False):
+def load_compressed_index(directory, mmap=False, direct=False, lexicon=None):
+    """mmap=True  : compressed bytes read through the OS file cache (memory map).
+    direct=True: compressed bytes read from disk with direct I/O (no OS cache).
+    neither    : everything loaded in RAM.
+    lexicon    : an already loaded lexicon to share (saves RAM)."""
     directory = Path(directory)
     with open(directory / "meta.json", encoding="utf-8") as f:
         meta = json.load(f)
@@ -181,10 +185,15 @@ def load_compressed_index(directory, mmap=False):
     if meta["analyzer_id"] != ANALYZER_ID:
         raise ValueError(f"Index built with analyzer {meta['analyzer_id']!r}, "
                          f"but the code uses {ANALYZER_ID!r}. Rebuild the index.")
-    with open(directory / "lexicon.json", encoding="utf-8") as f:
-        lexicon = json.load(f)
-    mode = "r" if mmap else None
-    if mmap:
+    if lexicon is None:
+        with open(directory / "lexicon.json", encoding="utf-8") as f:
+            lexicon = json.load(f)
+    mode = "r" if mmap and not direct else None
+    if direct:
+        from search_engine.direct_io import DirectArray
+        doc_bytes = DirectArray(directory / "doc_bytes.bin", np.uint8)
+        tf_bytes = DirectArray(directory / "tf_bytes.bin", np.uint8)
+    elif mmap:
         doc_bytes = np.memmap(directory / "doc_bytes.bin", dtype=np.uint8, mode="r")
         tf_bytes = np.memmap(directory / "tf_bytes.bin", dtype=np.uint8, mode="r")
     else:
