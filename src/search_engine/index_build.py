@@ -23,6 +23,11 @@ class Index:
     def n_docs(self):
         return len(self.doc_len)
 
+    def postings(self, t):
+        """Posting list of term ID t -> (doc_ids, tfs)."""
+        start, end = self.offsets[t], self.offsets[t + 1]
+        return self.doc_ids[start:end], self.tfs[start:end]
+
 
 def build_index(docs, progress=False):
     n_docs = len(docs)

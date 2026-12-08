@@ -5,7 +5,8 @@ from search_engine.topk import top_k
 
 
 def search(query, index, k=10, k1=1.2, b=0.75):
-    """V1: sequential search with the inverted index. Returns [(doc_id, score), ...]."""
+    """V1: sequential search with the inverted index. Returns [(doc_id, score), ...].
+    Works with an Index or a CompressedIndex (both provide .postings(t))."""
     if index.n_docs == 0 or index.avg_len == 0:
         return []
     scores = np.zeros(index.n_docs, dtype=np.float64)
@@ -13,9 +14,8 @@ def search(query, index, k=10, k1=1.2, b=0.75):
         t = index.lexicon.get(term)
         if t is None:                              # unknown word: skipped
             continue
-        start, end = index.offsets[t], index.offsets[t + 1]
-        ids = index.doc_ids[start:end]             # this term's posting list
-        tf = index.tfs[start:end].astype(np.float64)
+        ids, tf = index.postings(t)                # this term's posting list
+        tf = tf.astype(np.float64)
         length_factor = 1 - b + b * index.doc_len[ids] / index.avg_len
         scores[ids] += index.idf[t] * tf * (k1 + 1) / (tf + k1 * length_factor)
     return top_k(scores, k)
