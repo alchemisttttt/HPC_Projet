@@ -91,3 +91,60 @@ def test_wrong_dtype_is_refused():
     q_terms, q_offsets = parallel_cpu.prepare_queries(["drone"], index)
     with pytest.raises(Exception):
         parallel_cpu.score_prepared(q_terms, q_offsets, index)
+
+@pytest.mark.parametrize("block_size", [1, 2, 3, 7, 64, 10**9])
+def test_blocked_kernel_is_identical_to_v2(block_size):
+    """Tiny blocks cut posting lists in many places: results must not change at all."""
+    index = build_index(make_docs())
+    queries = QUERIES * 5
+    v2 = parallel_cpu.search_batch(queries, index, k=10, n_threads=4, block_size=0)
+    v3 = parallel_cpu.search_batch(queries, index, k=10, n_threads=4, block_size=block_size)
+    assert v3 == v2                       # same doc IDs and bit-identical scores
+
+
+@pytest.mark.parametrize("k", [1, 3, 10, 1000])
+def test_blocked_kernel_top_k_sizes(k):
+    index = build_index(make_docs())
+    for query, got in zip(QUERIES, parallel_cpu.search_batch(QUERIES, index, k=k, block_size=5)):
+        same_results(got, search(query, index, k=k))
+
+
+# ---- V4: one query on several cores (web server) ----
+
+@pytest.mark.parametrize("n_threads", [1, 2, 6])
+@pytest.mark.parametrize("block_size", [1, 3, 16, 10**9])
+def test_search_one_is_identical_to_v1(n_threads, block_size):
+    index = build_index(make_docs())
+    for query in QUERIES:
+        got = parallel_cpu.search_one(query, index, k=10, n_threads=n_threads,
+                                      block_size=block_size, min_parallel_postings=0)
+        assert got == search(query, index, k=10)          # exact: same ids, same bits
+
+
+@pytest.mark.parametrize("k", [1, 2, 11, 51, 1000])
+def test_search_one_top_k_sizes(k):
+    index = build_index(make_docs())
+    for query in QUERIES:
+        got = parallel_cpu.search_one(query, index, k=k, n_threads=4, block_size=7,
+                                      min_parallel_postings=0)
+        assert got == search(query, index, k=k)
+
+
+def test_search_one_on_cached_compressed_index(tmp_path):
+    """The server path: compressed index read through a cache (uint8 tfs)."""
+    from search_engine.cache import make_cache
+    from search_engine.cached_index import CachedIndex
+    from search_engine.compression import compress_index, load_compressed_index
+    from search_engine.index_io import save_index
+
+    index = build_index(make_docs())
+    save_index(index, tmp_path / "orig")
+    compress_index(tmp_path / "orig", tmp_path / "comp", progress=False)
+    comp = load_compressed_index(tmp_path / "comp")
+    for case in ["C0", "C3"]:
+        cached = CachedIndex(comp, make_cache(case, 10**6))
+        for _ in range(2):                                # miss, then hit
+            for query in QUERIES:
+                got = parallel_cpu.search_one(query, cached, k=10, n_threads=3,
+                                              block_size=5, min_parallel_postings=0)
+                assert got == search(query, index, k=10)

@@ -15,9 +15,14 @@ def prefix_index(index, n_docs):
     if n_docs >= index.n_docs:
         return index
     keep = index.doc_ids < n_docs                          # postings of the first n_docs passages
-    cum = np.zeros(len(index.doc_ids) + 1, dtype=np.int32)
-    np.cumsum(keep, out=cum[1:])
-    new_df = (cum[index.offsets[1:]] - cum[index.offsets[:-1]]).astype(np.int64)
+    # postings kept per term. reduceat needs no extra array the size of doc_ids
+    # (a cumsum would take 2 GB on a 515M-posting index); empty lists are set to 0.
+    starts = index.offsets[:-1]
+    if len(keep):
+        new_df = np.add.reduceat(keep, np.minimum(starts, len(keep) - 1), dtype=np.int64)
+        new_df[starts == index.offsets[1:]] = 0
+    else:
+        new_df = np.zeros(len(starts), dtype=np.int64)
     kept = np.flatnonzero(new_df > 0)                      # terms that still occur
     terms = list(index.lexicon)                            # term-ID order (alphabetical)
     lexicon = {terms[t]: i for i, t in enumerate(kept)}
