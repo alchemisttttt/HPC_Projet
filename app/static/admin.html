@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Recherche BM25</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f1f3f6; --border: #e3e6eb;
+    --text: #15181d; --muted: #6b7280; --accent: #4f46e5; --accent-soft: #eef0ff;
+    --accent-text: #ffffff; --mark: #fff3b0; --good: #059669; --shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 16px rgba(16,24,40,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1014; --surface: #161920; --surface-2: #1d2129; --border: #2a2f3a;
+      --text: #e8eaee; --muted: #9aa1ad; --accent: #818cf8; --accent-soft: #23264a;
+      --accent-text: #0e1014; --mark: #5a4a00; --good: #34d399; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 24px; margin: 0; letter-spacing: -.02em; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 13px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+          box-shadow: var(--shadow); padding: 18px; margin-top: 16px; }
+  .label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+           color: var(--muted); margin: 0 0 8px; }
+
+  /* search bar */
+  form { display: flex; gap: 10px; }
+  input[type=search] { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 12px 16px;
+           border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); outline: none; }
+  input[type=search]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 12px; }
+  .primary { background: var(--accent); color: var(--accent-text); font-weight: 600; padding: 0 22px; }
+  .primary:disabled { opacity: .6; cursor: wait; }
+  .ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 6px 12px; font-size: 13px; }
+  .ghost:hover { color: var(--text); }
+
+  /* controls */
+  .controls { display: grid; grid-template-columns: auto 1fr; gap: 18px; margin-top: 18px; align-items: start; }
+  .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 4px; }
+  .seg button { background: transparent; color: var(--muted); padding: 8px 16px; border-radius: 9px; font-weight: 500; }
+  .seg button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); outline: 1px solid var(--border); }
+  .seg small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+  .cases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; transition: opacity .2s; }
+  .cases.off { opacity: .35; pointer-events: none; }
+  .case { text-align: left; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 10px 12px; }
+  .case b { display: block; font-size: 13px; }
+  .case span { font-size: 12px; color: var(--muted); }
+  .case.on { border-color: var(--accent); background: var(--accent-soft); }
+  .case.on b { color: var(--accent); }
+
+  /* metrics */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .metric { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+  .metric div { font-size: 12px; color: var(--muted); }
+  .metric strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+  /* results */
+  .result { padding: 14px 0; border-top: 1px solid var(--border); }
+  .result:first-child { border-top: 0; padding-top: 4px; }
+  .result h3 { margin: 0 0 4px; font-size: 16px; display: flex; gap: 10px; align-items: baseline; }
+  .rank { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; min-width: 22px; }
+  .score { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 400; }
+  .result p { margin: 0 0 0 32px; color: var(--text); opacity: .85; font-size: 14px; }
+  mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2px; }
+  .empty { color: var(--muted); text-align: center; padding: 18px 0; }
+
+  /* stats */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  td { padding: 8px; border-bottom: 1px solid var(--border); }
+  td.num, th.num { text-align: right; }
+  .bar { height: 6px; border-radius: 99px; background: var(--accent); min-width: 2px; }
+  .best td:first-child { font-weight: 600; }
+  .best .tag { background: transparent; color: var(--good); padding: 0 0 0 6px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .hidden { display: none; }
+
+  @media (max-width: 720px) {
+    .controls { grid-template-columns: 1fr; }
+    .cases, .metrics { grid-template-columns: repeat(2, 1fr); }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Recherche <span>BM25</span> · admin</h1>
+    <div class="sub" id="info">Chargement…</div>
+  </header>
+
+  <div class="card">
+    <form id="form">
+      <input type="search" id="q" placeholder="Rechercher dans Wikipédia… ex. apollo moon landing" autocomplete="off" autofocus>
+      <button class="primary" id="go">Rechercher</button>
+    </form>
+
+    <div class="controls">
+      <div>
+        <p class="label">Index</p>
+        <div class="seg" id="seg">
+          <button type="button" data-index="original">Original<small id="mb-orig"></small></button>
+          <button type="button" data-index="compressed" class="on">Compressé<small id="mb-comp"></small></button>
+        </div>
+      </div>
+      <div>
+        <p class="label">Cas de cache <span class="sub" id="cap"></span></p>
+        <div class="cases" id="cases"></div>
+      </div>
+    </div>
+    <div style="margin-top:18px">
+      <p class="label">Lecture disque <span class="sub">· changer de mode vide les caches et les statistiques</span></p>
+      <div class="seg" id="io"></div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="out">
+    <div class="row" style="margin-bottom:12px">
+      <span class="tag" id="cfg"></span>
+      <span class="sub" id="count"></span>
+    </div>
+    <div class="metrics">
+      <div class="metric"><div>Temps total</div><strong id="m-time">–</strong></div>
+      <div class="metric"><div id="m-dec-label">Décodage</div><strong id="m-dec">–</strong></div>
+      <div class="metric"><div>Termes en cache</div><strong id="m-hit">–</strong></div>
+      <div class="metric"><div>Cache utilisé</div><strong id="m-mem">–</strong></div>
+    </div>
+    <div id="results" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <p class="label" style="margin:0">Comparaison de la session</p>
+      <button class="ghost" id="reset" type="button">Réinitialiser</button>
+    </div>
+    <div id="stats" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<script>
+const DESC = { C0: "décode à chaque fois", C1: "évince le moins récent",
+               C2: "probation + protégé", C3: "fenêtre + filtre de fréquence" };
+const state = { index: "compressed", case: "C0" };
+const $ = id => document.getElementById(id);
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" },
+                                       body: JSON.stringify(body) } : {});
+  return r.json();
+}
+const ms = v => v < 10 ? v.toFixed(2) + " ms" : v.toFixed(1) + " ms";
+
+async function init() {
+  const info = await api("/api/info");
+  $("info").textContent = `${info.n_docs.toLocaleString("fr-FR")} passages · ${info.n_terms.toLocaleString("fr-FR")} termes`;
+  $("mb-orig").textContent = `${(info.original_mb / 1000).toFixed(2)} Go`;
+  $("mb-comp").textContent = `${(info.compressed_mb / 1000).toFixed(2)} Go`;
+  $("cap").textContent = `· ${info.capacity_mb} Mo par cas`;
+  $("cases").innerHTML = Object.entries(info.cases).map(([c, name]) =>
+    `<button type="button" class="case${c === state.case ? " on" : ""}" data-case="${c}">
+       <b>${c} · ${name}</b><span>${DESC[c]}</span></button>`).join("");
+  renderIo(info.io_modes, info.io);
+  loadStats();
+}
+
+const IO_HINT = { direct: "chaque miss lit vraiment le disque", mmap: "Windows garde les pages en RAM" };
+function renderIo(modes, current) {
+  $("io").innerHTML = Object.entries(modes).map(([m, name]) =>
+    `<button type="button" data-io="${m}" class="${m === current ? "on" : ""}">${name}<small>${IO_HINT[m] || ""}</small></button>`).join("");
+  $("io").dataset.current = current;
+  $("io").dataset.modes = JSON.stringify(modes);
+}
+
+$("io").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const mode = b.dataset.io;
+  if (mode === $("io").dataset.current) return;
+  if (!confirm("Changer le mode de lecture ? Les caches et les statistiques seront vidés.")) return;
+  const r = await api("/api/io", { mode });
+  if (r.error) { alert(r.error); return; }
+  renderIo(JSON.parse($("io").dataset.modes), r.io);
+  $("out").classList.add("hidden");
+  loadStats();
+});
+
+$("seg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  state.index = b.dataset.index;
+  document.querySelectorAll("#seg button").forEach(x => x.classList.toggle("on", x === b));
+});
+
+$("cases").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  state.case = b.dataset.case;
+  document.querySelectorAll(".case").forEach(x => x.classList.toggle("on", x === b));
+});
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const query = $("q").value.trim(); if (!query) return;
+  $("go").disabled = true; $("go").textContent = "…";
+  try {
+    const r = await api("/api/search", { query, index: state.index, case: state.case });
+    if (r.error) { alert(r.error); return; }
+    show(r); loadStats();
+  } finally { $("go").disabled = false; $("go").textContent = "Rechercher"; }
+});
+
+function show(r) {
+  $("out").classList.remove("hidden");
+  $("cfg").textContent = `${r.label} · ${r.io === "direct" ? "lecture directe" : "mmap"}`;
+  $("count").textContent = `${r.results.length} résultats`;
+  $("m-time").textContent = ms(r.time_ms);
+  $("m-dec-label").textContent = r.index === "original" ? "Lecture" : "Lecture + décodage";
+  $("m-dec").textContent = ms(r.decode_ms);
+  $("m-hit").textContent = `${r.hits} / ${r.terms}`;
+  $("m-mem").textContent = `${r.cache_mb} Mo`;
+  $("results").innerHTML = r.results.length ? r.results.map(x => `
+    <div class="result">
+      <h3><span class="rank">${x.rank}</span>${escapeHtml(x.title)}<span class="score">${x.score.toFixed(2)}</span></h3>
+      <p>${x.html}</p>
+    </div>`).join("") : `<div class="empty">Aucun résultat.</div>`;
+}
+
+async function loadStats() {
+  const rows = await api("/api/stats");
+  if (!rows.length) { $("stats").innerHTML = `<div class="empty">Lance une recherche pour remplir le tableau.</div>`; return; }
+  const max = Math.max(...rows.map(r => r.mean_ms));
+  const best = Math.min(...rows.map(r => r.mean_ms));
+  $("stats").innerHTML = `<table>
+    <tr><th>Configuration</th><th class="num">Recherches</th><th class="num">Temps moyen</th>
+        <th class="hide-sm" style="width:30%"></th><th class="num">Décodage / lecture</th><th class="num">Hit %</th></tr>
+    ${rows.map(r => `<tr class="${r.mean_ms === best && rows.length > 1 ? "best" : ""}">
+      <td>${r.label}${r.mean_ms === best && rows.length > 1 ? '<span class="tag">le plus rapide</span>' : ""}</td>
+      <td class="num">${r.n}</td><td class="num">${ms(r.mean_ms)}</td>
+      <td class="hide-sm"><div class="bar" style="width:${(r.mean_ms / max * 100).toFixed(1)}%"></div></td>
+      <td class="num">${ms(r.mean_decode_ms)}</td>
+      <td class="num">${r.hit_rate === null ? "–" : r.hit_rate + " %"}</td></tr>`).join("")}
+  </table>`;
+}
+
+$("reset").addEventListener("click", async () => {
+  if (!confirm("Effacer les statistiques et vider les 8 caches ?")) return;
+  await api("/api/reset", {}); loadStats();
+});
+
+function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+init();
+</script>
+</body>
+</html>

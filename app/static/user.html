@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encyclo</title>
+<style>
+  :root {
+    --bg: #ffffff; --surface: #f4f5f8; --border: #e2e5ea; --text: #16191f; --muted: #667085;
+    --accent: #4f46e5; --accent-2: #0ea5e9; --link: #3730a3; --mark: #fff1a8;
+    --shadow: 0 2px 6px rgba(16,24,40,.06), 0 10px 30px rgba(16,24,40,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d0f13; --surface: #171a21; --border: #2a2f3a; --text: #e7e9ee; --muted: #98a0ad;
+      --accent: #818cf8; --accent-2: #38bdf8; --link: #a5b4fc; --mark: #574800; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh;
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: inherit; }
+
+  .logo { font-weight: 800; letter-spacing: -.04em; text-decoration: none; white-space: nowrap;
+          background: linear-gradient(90deg, var(--accent), var(--accent-2));
+          -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  .box { display: flex; align-items: center; gap: 10px; background: var(--bg);
+         border: 1px solid var(--border); border-radius: 999px; padding: 6px 6px 6px 18px;
+         box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s; }
+  .box:focus-within { border-color: var(--accent); }
+  .box svg { flex: none; color: var(--muted); }
+  .box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+               color: var(--text); font: inherit; font-size: 17px; padding: 8px 0; }
+  .box input::-webkit-search-cancel-button { cursor: pointer; }
+  .box button { border: 0; cursor: pointer; border-radius: 999px; padding: 10px 20px; font: inherit;
+                font-weight: 600; color: #fff; background: var(--accent); }
+
+  /* home */
+  .home { min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+          justify-content: center; padding: 16px 16px 18vh; }
+  .home .logo { font-size: clamp(48px, 10vw, 76px); line-height: 1.1; }
+  .home p.tagline { color: var(--muted); margin: 6px 0 28px; text-align: center; }
+  .home form { width: 100%; max-width: 640px; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; }
+  .chips button { border: 1px solid var(--border); background: var(--surface); color: var(--text);
+                  border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .chips button:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* results */
+  .top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent);
+         backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+  .top .in { max-width: 860px; margin: 0 auto; padding: 14px 16px; display: flex; align-items: center; gap: 20px; }
+  .top .logo { font-size: 26px; cursor: pointer; }
+  .top form { flex: 1; max-width: 640px; }
+  .top .box { box-shadow: none; padding: 3px 3px 3px 16px; }
+  .top .box input { font-size: 16px; padding: 6px 0; }
+  .top .box button { padding: 8px 16px; }
+
+  main { max-width: 860px; margin: 0 auto; padding: 8px 16px 64px; }
+  .meta { color: var(--muted); font-size: 14px; margin: 14px 0 6px; }
+  .result { padding: 16px 0; max-width: 680px; animation: in .25s ease both; }
+  .src { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .src .dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px;
+              font-weight: 700; background: var(--surface); border: 1px solid var(--border); color: var(--accent); }
+  .result h2 { margin: 4px 0 4px; font-size: 19px; font-weight: 600; line-height: 1.35; }
+  .result h2 a { color: var(--link); text-decoration: none; }
+  .result h2 a:hover { text-decoration: underline; }
+  .result p { margin: 0; color: var(--text); opacity: .82; font-size: 15px;
+              display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2px; font-weight: 600; }
+  .more { margin: 18px 0; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+          border-radius: 999px; padding: 10px 22px; font: inherit; cursor: pointer; }
+  .more:hover { border-color: var(--accent); color: var(--accent); }
+  .state { padding: 40px 0; color: var(--muted); max-width: 680px; }
+  .state b { color: var(--text); }
+
+  .skeleton { padding: 16px 0; max-width: 680px; }
+  .skeleton div { height: 12px; border-radius: 6px; margin: 8px 0;
+                  background: linear-gradient(90deg, var(--surface), var(--border), var(--surface));
+                  background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  @keyframes in { from { opacity: 0; transform: translateY(4px); } }
+
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 16px; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 640px) {
+    .top .in { flex-direction: column; align-items: stretch; gap: 10px; }
+    .top .logo { font-size: 22px; }
+    .top form { max-width: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- home screen -->
+<section class="home" id="home">
+  <div class="logo">Encyclo</div>
+  <p class="tagline">Cherchez parmi des millions de passages de Wikipédia</p>
+  <form id="home-form">
+    <label class="box">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" name="q" placeholder="Que cherchez-vous ?" autocomplete="off" autofocus aria-label="Rechercher">
+      <button>Rechercher</button>
+    </label>
+  </form>
+  <div class="chips" id="chips"></div>
+</section>
+
+<!-- results screen -->
+<section class="hidden" id="page">
+  <div class="top"><div class="in">
+    <a class="logo" id="to-home">Encyclo</a>
+    <form id="top-form">
+      <label class="box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" name="q" id="top-q" autocomplete="off" aria-label="Rechercher">
+        <button>Rechercher</button>
+      </label>
+    </form>
+  </div></div>
+  <main>
+    <div class="meta" id="meta"></div>
+    <div id="list"></div>
+    <button class="more hidden" id="more">Plus de résultats</button>
+  </main>
+  <footer>Encyclo · résultats issus de Wikipédia (anglais)</footer>
+</section>
+
+<script>
+const EXAMPLES = ["apollo moon landing", "french revolution", "quantum physics",
+                  "world cup football", "ancient egypt pyramids", "jazz music"];
+const $ = id => document.getElementById(id);
+let current = { q: "", page: 1 };
+
+$("chips").innerHTML = EXAMPLES.map(e => `<button type="button">${e}</button>`).join("");
+$("chips").addEventListener("click", e => { if (e.target.tagName === "BUTTON") go(e.target.textContent); });
+$("home-form").addEventListener("submit", e => { e.preventDefault(); go(e.target.q.value); });
+$("top-form").addEventListener("submit", e => { e.preventDefault(); go(e.target.q.value); });
+$("to-home").addEventListener("click", () => { history.pushState({}, "", "/"); render(); });
+$("more").addEventListener("click", () => fetchPage(current.q, current.page + 1, true));
+window.addEventListener("popstate", render);
+
+function go(q) {
+  q = (q || "").trim();
+  if (!q) return;
+  history.pushState({}, "", "/?q=" + encodeURIComponent(q));
+  render();
+}
+
+function render() {
+  const q = (new URLSearchParams(location.search).get("q") || "").trim();
+  $("home").classList.toggle("hidden", !!q);
+  $("page").classList.toggle("hidden", !q);
+  document.title = q ? `${q} – Encyclo` : "Encyclo";
+  if (!q) { document.querySelector("#home input").value = ""; return; }
+  $("top-q").value = q;
+  fetchPage(q, 1, false);
+}
+
+const esc = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const wikiUrl = t => "https://en.wikipedia.org/wiki/" + encodeURIComponent(t.replace(/ /g, "_"));
+
+async function fetchPage(q, page, append) {
+  current = { q, page };
+  $("more").classList.add("hidden");
+  if (!append) {
+    $("meta").textContent = "";
+    $("list").innerHTML = Array(4).fill(`<div class="skeleton"><div style="width:30%"></div><div style="width:55%;height:16px"></div><div></div><div style="width:85%"></div></div>`).join("");
+  } else {
+    $("more").textContent = "Chargement…";
+  }
+  try {
+    const r = await fetch("/api/query", { method: "POST", headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ query: q, page }) }).then(x => x.json());
+    if (current.q !== q) return;                     // a newer search started meanwhile
+    if (r.error) throw new Error(r.error);
+    const html = r.results.map(x => `
+      <article class="result">
+        <div class="src"><span class="dot">W</span>en.wikipedia.org › ${esc(x.title)}</div>
+        <h2><a href="${wikiUrl(x.title)}" target="_blank" rel="noopener">${esc(x.title)}</a></h2>
+        <p>${x.html}</p>
+      </article>`).join("");
+    if (append) $("list").insertAdjacentHTML("beforeend", html);
+    else $("list").innerHTML = html || `<div class="state">Aucun résultat pour <b>${esc(q)}</b>.<br>Essayez d'autres mots-clés ou des termes plus généraux.</div>`;
+    const shown = $("list").querySelectorAll(".result").length;
+    $("meta").textContent = shown ? `${shown} résultats (${(r.time_ms / 1000).toFixed(2).replace(".", ",")} s)` : "";
+    $("more").textContent = "Plus de résultats";
+    $("more").classList.toggle("hidden", !r.has_more);
+  } catch (err) {
+    $("list").innerHTML = `<div class="state">Le service de recherche ne répond pas. Réessayez dans un instant.</div>`;
+  }
+}
+
+render();
+</script>
+</body>
+</html>
