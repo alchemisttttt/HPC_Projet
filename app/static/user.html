@@ -3,82 +3,86 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Encyclo</title>
+<title>FindCore</title>
 <style>
   :root {
-    --bg: #ffffff; --surface: #f4f5f8; --border: #e2e5ea; --text: #16191f; --muted: #667085;
-    --accent: #4f46e5; --accent-2: #0ea5e9; --link: #3730a3; --mark: #fff1a8;
-    --shadow: 0 2px 6px rgba(16,24,40,.06), 0 10px 30px rgba(16,24,40,.08);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0d0f13; --surface: #171a21; --border: #2a2f3a; --text: #e7e9ee; --muted: #98a0ad;
-      --accent: #818cf8; --accent-2: #38bdf8; --link: #a5b4fc; --mark: #574800; --shadow: none;
-    }
+    --bg: #070b18; --bg-2: #0c1428; --surface: #111a33; --surface-2: #17223f;
+    --border: rgba(255,255,255,.09); --text: #ffffff; --muted: rgba(255,255,255,.72);
+    --accent: #e5383b; --accent-hover: #ff4d50; --accent-soft: rgba(229,56,59,.16);
+    --mark: rgba(229,56,59,.28);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
-  body { background: var(--bg); color: var(--text); min-height: 100vh;
-         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { color: var(--text); min-height: 100vh; color-scheme: dark;
+         background: radial-gradient(1200px 600px at 50% -10%, #142046 0%, transparent 60%), var(--bg);
+         background-attachment: fixed;
+         font: 16px/1.6 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   a { color: inherit; }
+  ::selection { background: var(--accent); color: #fff; }
 
-  .logo { font-weight: 800; letter-spacing: -.04em; text-decoration: none; white-space: nowrap;
-          background: linear-gradient(90deg, var(--accent), var(--accent-2));
-          -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .logo { font-weight: 800; letter-spacing: -.035em; text-decoration: none; white-space: nowrap; color: var(--text); }
+  .logo span { color: var(--accent); }
 
-  .box { display: flex; align-items: center; gap: 10px; background: var(--bg);
-         border: 1px solid var(--border); border-radius: 999px; padding: 6px 6px 6px 18px;
-         box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s; }
-  .box:focus-within { border-color: var(--accent); }
+  .box { display: flex; align-items: center; gap: 10px; background: var(--surface);
+         border: 1px solid var(--border); border-radius: 14px; padding: 6px 6px 6px 18px;
+         transition: border-color .15s, box-shadow .15s; }
+  .box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
   .box svg { flex: none; color: var(--muted); }
   .box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
                color: var(--text); font: inherit; font-size: 17px; padding: 8px 0; }
+  .box input::placeholder { color: var(--muted); }
   .box input::-webkit-search-cancel-button { cursor: pointer; }
-  .box button { border: 0; cursor: pointer; border-radius: 999px; padding: 10px 20px; font: inherit;
-                font-weight: 600; color: #fff; background: var(--accent); }
+  .box button { border: 0; cursor: pointer; border-radius: 10px; padding: 10px 20px; font: inherit;
+                font-weight: 600; color: #fff; background: var(--accent); transition: background .15s; }
+  .box button:hover { background: var(--accent-hover); }
 
   /* home */
   .home { min-height: 100vh; display: flex; flex-direction: column; align-items: center;
           justify-content: center; padding: 16px 16px 18vh; }
-  .home .logo { font-size: clamp(48px, 10vw, 76px); line-height: 1.1; }
-  .home p.tagline { color: var(--muted); margin: 6px 0 28px; text-align: center; }
+  .home .logo { font-size: clamp(52px, 10vw, 80px); line-height: 1.05; }
+  .home p.tagline { color: var(--muted); margin: 8px 0 32px; text-align: center; }
   .home form { width: 100%; max-width: 640px; }
-  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; }
-  .chips button { border: 1px solid var(--border); background: var(--surface); color: var(--text);
-                  border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer; }
-  .chips button:hover { border-color: var(--accent); color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; max-width: 640px; }
+  .chips button { border: 1px solid var(--border); background: transparent; color: var(--muted);
+                  border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer;
+                  transition: border-color .15s, color .15s; }
+  .chips button:hover { border-color: var(--accent); color: var(--text); }
 
   /* results */
-  .top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent);
-         backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+  .top { position: sticky; top: 0; z-index: 5; background: rgba(7,11,24,.82);
+         backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
   .top .in { max-width: 860px; margin: 0 auto; padding: 14px 16px; display: flex; align-items: center; gap: 20px; }
-  .top .logo { font-size: 26px; cursor: pointer; }
+  .top .logo { font-size: 24px; cursor: pointer; }
   .top form { flex: 1; max-width: 640px; }
-  .top .box { box-shadow: none; padding: 3px 3px 3px 16px; }
+  .top .box { padding: 3px 3px 3px 14px; border-radius: 12px; }
   .top .box input { font-size: 16px; padding: 6px 0; }
-  .top .box button { padding: 8px 16px; }
+  .top .box button { padding: 8px 16px; border-radius: 9px; }
 
   main { max-width: 860px; margin: 0 auto; padding: 8px 16px 64px; }
-  .meta { color: var(--muted); font-size: 14px; margin: 14px 0 6px; }
-  .result { padding: 16px 0; max-width: 680px; animation: in .25s ease both; }
+  .meta { color: var(--muted); font-size: 14px; margin: 16px 0 8px; }
+  .result { max-width: 700px; margin: 10px 0; padding: 16px 18px; border-radius: 14px;
+            background: var(--surface); border: 1px solid var(--border);
+            transition: border-color .15s; animation: in .25s ease both; }
+  .result:hover { border-color: rgba(229,56,59,.45); }
   .src { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
-  .src .dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px;
-              font-weight: 700; background: var(--surface); border: 1px solid var(--border); color: var(--accent); }
-  .result h2 { margin: 4px 0 4px; font-size: 19px; font-weight: 600; line-height: 1.35; }
-  .result h2 a { color: var(--link); text-decoration: none; }
-  .result h2 a:hover { text-decoration: underline; }
-  .result p { margin: 0; color: var(--text); opacity: .82; font-size: 15px;
+  .src .dot { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 11px;
+              font-weight: 700; background: var(--accent-soft); color: var(--accent); }
+  .result h2 { margin: 6px 0 4px; font-size: 18px; font-weight: 600; line-height: 1.35; }
+  .result h2 a { color: var(--text); text-decoration: none; }
+  .result h2 a:hover { color: var(--accent-hover); }
+  .result p { margin: 0; color: var(--muted); font-size: 15px;
               display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2px; font-weight: 600; }
-  .more { margin: 18px 0; border: 1px solid var(--border); background: var(--surface); color: var(--text);
-          border-radius: 999px; padding: 10px 22px; font: inherit; cursor: pointer; }
-  .more:hover { border-color: var(--accent); color: var(--accent); }
+  mark { background: var(--mark); color: var(--text); border-radius: 3px; padding: 0 2px; font-weight: 600; }
+  .more { margin: 18px 0; border: 1px solid var(--border); background: transparent; color: var(--text);
+          border-radius: 10px; padding: 10px 22px; font: inherit; cursor: pointer; transition: border-color .15s; }
+  .more:hover { border-color: var(--accent); }
   .state { padding: 40px 0; color: var(--muted); max-width: 680px; }
   .state b { color: var(--text); }
 
-  .skeleton { padding: 16px 0; max-width: 680px; }
+  .skeleton { max-width: 700px; margin: 10px 0; padding: 16px 18px; border-radius: 14px;
+              background: var(--surface); border: 1px solid var(--border); }
   .skeleton div { height: 12px; border-radius: 6px; margin: 8px 0;
-                  background: linear-gradient(90deg, var(--surface), var(--border), var(--surface));
+                  background: linear-gradient(90deg, var(--surface-2), #22305a, var(--surface-2));
                   background-size: 200% 100%; animation: shimmer 1.2s infinite; }
   @keyframes shimmer { to { background-position: -200% 0; } }
   @keyframes in { from { opacity: 0; transform: translateY(4px); } }
@@ -97,7 +101,7 @@
 
 <!-- home screen -->
 <section class="home" id="home">
-  <div class="logo">Encyclo</div>
+  <div class="logo">Find<span>Core</span></div>
   <p class="tagline">Cherchez parmi des millions de passages de Wikipédia</p>
   <form id="home-form">
     <label class="box">
@@ -112,7 +116,7 @@
 <!-- results screen -->
 <section class="hidden" id="page">
   <div class="top"><div class="in">
-    <a class="logo" id="to-home">Encyclo</a>
+    <a class="logo" id="to-home">Find<span>Core</span></a>
     <form id="top-form">
       <label class="box">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -126,7 +130,7 @@
     <div id="list"></div>
     <button class="more hidden" id="more">Plus de résultats</button>
   </main>
-  <footer>Encyclo · résultats issus de Wikipédia (anglais)</footer>
+  <footer>FindCore · résultats issus de Wikipédia (anglais)</footer>
 </section>
 
 <script>
@@ -154,7 +158,7 @@ function render() {
   const q = (new URLSearchParams(location.search).get("q") || "").trim();
   $("home").classList.toggle("hidden", !!q);
   $("page").classList.toggle("hidden", !q);
-  document.title = q ? `${q} – Encyclo` : "Encyclo";
+  document.title = q ? `${q} – FindCore` : "FindCore";
   if (!q) { document.querySelector("#home input").value = ""; return; }
   $("top-q").value = q;
   fetchPage(q, 1, false);
